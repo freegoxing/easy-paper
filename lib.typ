@@ -32,10 +32,10 @@
 )
 
 // ================================
-// 样式配置
+// 样式配置（Config）
 // ================================
 
-#let default-config = (
+#let config = (
   // 字号设置
   text-size: font-size.n5,
   author-size: font-size.n5,
@@ -43,6 +43,7 @@
   title1-size: font-size.s3,
   title2-size: font-size.n4,
   title3-size: font-size.s4,
+
   // 字体设置
   title-font: (font.en_serif, font.zh_hei),
   author-font: (font.en_sans_serif, font.zh_shusong),
@@ -53,25 +54,36 @@
   strong-font: (font.en_serif, font.zh_hei),
   emph-font: (font.en_serif, font.zh_kai),
   raw-font: (font.en_code, font.zh_hei),
+
   // 间距设置
   spacing: 1.02em,
   leading: 1.02em,
   indent: 2em,
   small-space: 1em,
   block-space: 0.75em,
+
   // 颜色设置
   raw-color: rgb("#f0f0f0"),
+
   problem-color: rgb(241, 241, 255),
   summary-color: rgb(240, 248, 255),
+
+  definition-color: rgb(235, 245, 255),
+  theorem-color: rgb(240, 235, 255),
+  lemma-color: rgb(245, 240, 255),
+  corollary-color: rgb(245, 255, 245),
+  property-color: rgb(255, 245, 235),
+  example-color: rgb(255, 250, 235),
+  remark-color: rgb(245, 245, 245),
+
   // 列表样式
   list-marker: ([•], [◦], [▶]),
   enum-numbering: ("1.", "(1)", "①", "a."),
+
   // 表格样式
   table-stroke: 0.08em,
   table-header-stroke: 0.05em,
 )
-
-#let config-state = state("easy-paper-config", default-config)
 
 // ================================
 // 全局状态
@@ -95,13 +107,10 @@
 #let custom-block(
   title: none,
   color: rgb(245, 245, 245),
-  config: auto,
   it,
-) = context {
-  let config = if config == auto { config-state.get() } else { config }
-
+) = {
   set text(font: config.emph-font)
-  set par(first-line-indent: (amount: config.indent, all: false))
+
   let body = if title != none {
     strong(title) + h(config.block-space) + it
   } else {
@@ -117,26 +126,23 @@
   )
 }
 
-// 题目框
-#let problem-counter = counter("problem")
-#let problem(it) = context {
-  let config = config-state.get()
-  custom-block(
-    title: [
-      #problem-counter.step()
-      题目 #context problem-counter.display().
-    ],
-    color: config.problem-color,
-    config: config,
-    it,
-  )
-}
 
-// 解答框
-#let solution(it) = context {
-  let config = config-state.get()
+
+// ================================
+// 题目 / 解答 / 总结
+// ================================
+
+#let problem-counter = counter("problem")
+#let problem = custom-block.with(
+  title: [
+    #problem-counter.step()
+    题目 #context problem-counter.display().
+  ],
+  color: config.problem-color,
+)
+
+#let solution(it) = {
   set enum(numbering: "(1)")
-  set par(first-line-indent: (amount: config.indent, all: false))
   let body = [*解答.*] + h(config.block-space) + it
   block(
     inset: 8pt,
@@ -146,21 +152,105 @@
   )
 }
 
-// 总结框
-#let summary(it) = context {
-  let config = config-state.get()
-  custom-block(
-    title: [总结.],
-    color: config.summary-color,
-    config: config,
-    it,
+#let summary = custom-block.with(
+  title: [总结.],
+  color: config.summary-color,
+)
+
+
+// ================================
+// 数学环境（定义 / 定理体系）
+// ================================
+
+#let definition-counter = counter("definition")
+#let definition = custom-block.with(
+  title: [
+    #definition-counter.step()
+    定义 #context definition-counter.display().
+  ],
+  color: config.definition-color,
+)
+
+#let theorem-counter = counter("theorem")
+#let theorem = custom-block.with(
+  title: [
+    #theorem-counter.step()
+    定理 #context theorem-counter.display().
+  ],
+  color: config.theorem-color,
+)
+
+#let lemma-counter = counter("lemma")
+#let lemma = custom-block.with(
+  title: [
+    #lemma-counter.step()
+    引理 #context lemma-counter.display().
+  ],
+  color: config.lemma-color,
+)
+
+#let corollary-counter = counter("corollary")
+#let corollary = custom-block.with(
+  title: [
+    #corollary-counter.step()
+    推论 #context corollary-counter.display().
+  ],
+  color: config.corollary-color,
+)
+
+#let property-counter = counter("proposition")
+#let property = custom-block.with(
+  title: [
+    #property-counter.step()
+    性质 #context property-counter.display().
+  ],
+  color: config.property-color,
+)
+
+#let example-counter = counter("example")
+#let example = custom-block.with(
+  title: [
+    #example-counter.step()
+    例 #context example-counter.display().
+  ],
+  color: config.example-color,
+)
+
+#let remark = custom-block.with(
+  title: [注记.],
+  color: config.remark-color,
+)
+
+
+// ================================
+// 证明环境
+// ================================
+
+#let proof(it) = {
+  set text(style: "italic")
+  let body = [*证明.*] + h(config.block-space) + it + h(1em) + [■]
+  block(
+    inset: 8pt,
+    below: config.leading,
+    width: 100%,
+    body,
   )
 }
 
-// 三线表格
-#let three-line-table(it, config: auto) = context {
-  let config = if config == auto { config-state.get() } else { config }
+#let answer(it) = {
+  set text(style: "italic")
+  let body = [*解.*] + h(config.block-space) + it + h(1em) + [■]
+  block(
+    inset: 8pt,
+    below: config.leading,
+    width: 100%,
+    body,
+  )
+}
 
+
+// 三线表格
+#let three-line-table(it) = {
   if it.children.any(c => c.func() == table.hline) {
     return it
   }
@@ -188,7 +278,7 @@
   )
 }
 
-#let header-style(heading, config) = {
+#let header-style(heading) = {
   set text(font: config.header-font)
   let title = title-state.get()
   block(
@@ -228,13 +318,11 @@
     } else {
       heading-text = target-heading.body
     }
-
+    
     header-style(heading-text)
   }
 }
-
 #let next-header = context {
-  let config = config-state.get()
   let headings = query(heading.where(level: 1).after(here()))
   if headings.len() == 0 {
     return
@@ -242,7 +330,7 @@
   let count = counter(heading.where(level: 1)).get().first() + 1
   let level = numbering("一", count)
   let heading = level + h(config.small-space) + headings.first().body
-  header-style(heading, config)
+  header-style(heading)
 }
 
 // 标题
@@ -252,7 +340,6 @@
   date: none,
   abstract: none,
   keywords: (),
-  config: (:),
 ) = {
   set par(spacing: 1.2em, leading: 1.2em)
   // 主标题
@@ -305,13 +392,10 @@
   date: none,
   abstract: none,
   keywords: (),
-  config: (:),
   body,
 ) = {
-  let config = default-config + config
-  config-state.update(config)
   title-state.update(title)
-  show table: three-line-table.with(config: config)
+  show table: three-line-table
 
   // 文档设置
   set document(author: author, title: title, date: date, keywords: keywords)
@@ -439,7 +523,6 @@
     date: date,
     abstract: abstract,
     keywords: keywords,
-    config: config,
   )
 
   // 正文内容
